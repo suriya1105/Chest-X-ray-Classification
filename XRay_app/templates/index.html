@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DacNet | Advanced Medical Diagnostics</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap"
+        rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-dna logo-icon"></i>
+                <h2>DacNet</h2>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="/" class="nav-item active">
+                    <i class="fa-solid fa-microscope"></i> Diagnosis
+                </a>
+                <div class="nav-header">RECENT SCANS</div>
+                <div class="history-list">
+                    {% if history %}
+                    {% for item in history %}
+                    <div class="history-item">
+                        <i class="fa-regular fa-file-image"></i>
+                        <span>{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p style="padding:1rem; opacity:0.5; font-size:0.8rem;">No recent scans</p>
+                    {% endif %}
+                </div>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar">DR</div>
+                <div class="user-info">
+                    <h4>Dr. User</h4>
+                    <p>Radiology Dept.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span>Medical Imaging</span> / <span class="current">AI Analysis</span>
+                </div>
+                <div class="status-indicator">
+                    <span class="dot"></span> System Online
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <!-- Upload Section -->
+                <section class="upload-section">
+                    <div class="card glass-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-upload"></i> New Scan Analysis</h3>
+                        </div>
+                        <form id="upload-form" method="post" enctype="multipart/form-data">
+                            <div class="drop-zone" id="drop-zone">
+                                <div class="icon-pulse">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <h4>Drop X-Ray Scan Here</h4>
+                                <p>DICOM, JPG, PNG supported</p>
+                                <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png">
+                                <div id="file-info" class="file-info hidden">
+                                    <i class="fa-solid fa-check-circle"></i>
+                                    <span id="filename-display"></span>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary hidden" id="analyze-btn">
+                                <i class="fa-solid fa-bolts"></i> Initialize AI Analysis
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Error Display -->
+                    {% if error %}
+                    <div class="error-alert">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        {{ error }}
+                    </div>
+                    {% endif %}
+                </section>
+
+                <!-- Loading Overlay (Scanner) -->
+                <div class="scanner-overlay" id="scanner-overlay">
+                    <div class="scan-line"></div>
+                    <div class="loading-text">
+                        <h3>DacNet AI Processing</h3>
+                        <p>Analyzing pathological patterns...</p>
+                        <div class="progress-bar">
+                            <div class="fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                {% if predictions %}
+                <section class="results-section">
+                    <div class="results-layout">
+                        <!-- Visuals -->
+                        <div class="visuals-col">
+                            <div class="card glass-card">
+                                <div class="card-header">
+                                    <h3>Visual Diagnosis</h3>
+                                    <span class="badge {{ 'danger' if predictions[top_disease] > 0.5 else 'warning' }}">
+                                        {{ top_disease }} Detected
+                                    </span>
+                                </div>
+                                <div class="image-comparison">
+                                    <div class="img-wrapper">
+                                        <img src="{{ original_image }}" alt="Original">
+                                        <div class="label">Original Input</div>
+                                    </div>
+                                    <div class="img-wrapper">
+                                        <img src="{{ gradcam_image }}" alt="GradCAM">
+                                        <div class="label">Class Activation Map</div>
+                                    </div>
+                                </div>
+                                <div class="actions">
+                                    <a href="{{ url_for('download_report_route', filename=original_filename) }}"
+                                        class="btn-secondary">
+                                        <i class="fa-solid fa-file-pdf"></i> Generate Full Report
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data/Charts -->
+                        <div class="data-col">
+                            <div class="card glass-card">
+                                <div class="card-header">
+                                    <h3>Prediction Confidence</h3>
+                                </div>
+                                <div class="chart-container">
+                                    <canvas id="predictionChart"></canvas>
+                                </div>
+                                <div class="ai-insight">
+                                    <i class="fa-solid fa-robot"></i>
+                                    <p>
+                                        Model indicates <strong>{{ top_disease }}</strong> with
+                                        <strong>{{ "%.1f"|format(predictions[top_disease]*100) }}% confidence</strong>.
+                                        Check Grad-CAM for localization.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Chart Configuration Payload -->
+                <script>
+                    const predictionData = {{ predictions | tojson }};
+                </script>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // DOM Elements
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        const filenameDisplay = document.getElementById('filename-display');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const scannerOverlay = document.getElementById('scanner-overlay');
+        const form = document.getElementById('upload-form');
+
+        // Drag & Drop
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('active');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('active');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('active');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                updateUI();
+            }
+        });
+
+        fileInput.addEventListener('change', updateUI);
+
+        function updateUI() {
+            if (fileInput.files.length > 0) {
+                fileInfo.classList.remove('hidden');
+                filenameDisplay.textContent = fileInput.files[0].name;
+                analyzeBtn.classList.remove('hidden');
+            }
+        }
+
+        form.addEventListener('submit', () => {
+            scannerOverlay.style.display = 'flex';
+        });
+
+        // Chart.js Initialization
+        if (typeof predictionData !== 'undefined') {
+            const ctx = document.getElementById('predictionChart').getContext('2d');
+
+            // Sort data
+            const entries = Object.entries(predictionData).sort((a, b) => b[1] - a[1]);
+            const labels = entries.map(e => e[0]);
+            const data = entries.map(e => e[1] * 100);
+
+            // Neon Colors
+            const gradient = ctx.createLinearGradient(0, 0, 400, 0);
+            gradient.addColorStop(0, 'rgba(0, 242, 254, 0.8)');
+            gradient.addColorStop(1, 'rgba(79, 172, 254, 0.8)');
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.slice(0, 8), // Top 8
+                    datasets: [{
+                        label: 'Confidence (%)',
+                        data: data.slice(0, 8),
+                        backgroundColor: gradient,
+                        borderRadius: 6,
+                        barThickness: 15,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#e2e8f0', font: { family: 'Plus Jakarta Sans' } }
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

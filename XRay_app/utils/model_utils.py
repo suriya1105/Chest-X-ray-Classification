@@ -92,8 +92,3 @@ def generate_gradcam(model, input_tensor, target_class, device):
     backward_handle.remove()
 
     return cam
-
-    return dict(zip(DISEASE_LIST, probs))
-
-
-

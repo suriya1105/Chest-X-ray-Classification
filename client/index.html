@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DacNet | Advanced Medical Diagnostics</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap"
+        rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Mobile Header -->
+        <div class="mobile-header">
+            <button id="sidebar-toggle" class="icon-btn">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="brand-mobile">
+                <i class="fa-solid fa-dna logo-icon"></i> DacNet
+            </div>
+            <div class="user-mobile">
+                <div class="avatar-sm">DR</div>
+            </div>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-dna logo-icon"></i>
+                <h2>DacNet</h2>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active">
+                    <i class="fa-solid fa-microscope"></i> Diagnosis
+                </a>
+                <div class="nav-header">RECENT SCANS</div>
+                <div class="history-list" id="history-container">
+                    <!-- History loaded by JS -->
+                    <p style="padding:1rem; opacity:0.5; font-size:0.8rem;">Loading...</p>
+                </div>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar">DR</div>
+                <div class="user-info">
+                    <h4>Dr. User</h4>
+                    <p>Radiology Dept.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span>Medical Imaging</span> / <span class="current">AI Analysis</span>
+                </div>
+                <div class="status-indicator">
+                    <span class="dot"></span> <span class="status-text">System Online</span>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <!-- Upload Section -->
+                <section class="upload-section">
+                    <div class="card glass-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-upload"></i> New Scan Analysis</h3>
+                        </div>
+                        <form id="upload-form">
+                            <div class="drop-zone" id="drop-zone">
+                                <div class="icon-pulse">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <h4>Drop X-Ray Scan Here</h4>
+                                <p>DICOM, JPG, PNG supported</p>
+                                <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png">
+                                <div id="file-info" class="file-info hidden">
+                                    <i class="fa-solid fa-check-circle"></i>
+                                    <span id="filename-display"></span>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary hidden" id="analyze-btn">
+                                <i class="fa-solid fa-bolts"></i> Initialize AI Analysis
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Error Display -->
+                    <div id="error-alert" class="error-alert hidden">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span id="error-msg">Error text</span>
+                    </div>
+                </section>
+
+                <!-- Loading Overlay (Scanner) -->
+                <div class="scanner-overlay" id="scanner-overlay">
+                    <div class="scan-line"></div>
+                    <div class="loading-text">
+                        <h3>DacNet AI Processing</h3>
+                        <p>Analyzing pathological patterns...</p>
+                        <div class="progress-bar">
+                            <div class="fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <section class="results-section hidden" id="results-section">
+                    <div class="results-grid">
+                        <!-- Visuals -->
+                        <div class="card glass-card">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-eye"></i> Visual Diagnosis</h3>
+                                <div id="diagnosis-badge" class="diagnosis-badge">
+                                    DETECTING...
+                                </div>
+                            </div>
+                            <div class="img-comparison">
+                                <div class="img-box">
+                                    <img id="res-original" src="" alt="Original">
+                                    <div class="img-label">Original X-Ray</div>
+                                </div>
+                                <div class="img-box">
+                                    <img id="res-gradcam" src="" alt="GradCAM">
+                                    <div class="img-label">AI Attention Map</div>
+                                </div>
+                            </div>
+                            <div class="actions" style="margin-top: 1.5rem; text-align: right;">
+                                <a id="download-report-btn" href="#" target="_blank" class="btn-primary"
+                                    style="display: inline-block; width: auto; background: transparent; border: 1px solid var(--glass-border);">
+                                    <i class="fa-solid fa-file-pdf"></i> Download Report
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Data/Charts -->
+                        <div class="card glass-card">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-chart-pie"></i> Confidence Analysis</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="predictionChart"></canvas>
+                            </div>
+                            <div class="ai-insight"
+                                style="margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                                <i class="fa-solid fa-circle-info" style="color: var(--primary);"></i>
+                                <span id="insight-text">Analysis complete.</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- MAIN APP SCRIPT -->
+    <script>
+        // --- State & DOM ---
+        let chartInstance = null;
+        const dom = {
+            dropZone: document.getElementById('drop-zone'),
+            fileInput: document.getElementById('file-input'),
+            fileInfo: document.getElementById('file-info'),
+            filenameDisplay: document.getElementById('filename-display'),
+            analyzeBtn: document.getElementById('analyze-btn'),
+            scannerOverlay: document.getElementById('scanner-overlay'),
+            uploadForm: document.getElementById('upload-form'),
+            errorAlert: document.getElementById('error-alert'),
+            errorMsg: document.getElementById('error-msg'),
+            resultsSection: document.getElementById('results-section'),
+            resOriginal: document.getElementById('res-original'),
+            resGradcam: document.getElementById('res-gradcam'),
+            diagnosisBadge: document.getElementById('diagnosis-badge'),
+            downloadReportBtn: document.getElementById('download-report-btn'),
+            insightText: document.getElementById('insight-text'),
+            historyContainer: document.getElementById('history-container'),
+            // Mobile
+            sidebar: document.getElementById('sidebar'),
+            sidebarOverlay: document.getElementById('sidebar-overlay'),
+            sidebarToggle: document.getElementById('sidebar-toggle')
+        };
+
+        // --- Event Listeners ---
+        // Mobile Toggle
+        dom.sidebarToggle.addEventListener('click', () => {
+            dom.sidebar.classList.toggle('active');
+            dom.sidebarOverlay.classList.toggle('active');
+        });
+        dom.sidebarOverlay.addEventListener('click', () => {
+            dom.sidebar.classList.remove('active');
+            dom.sidebarOverlay.classList.remove('active');
+        });
+
+        // File Logic
+        dom.dropZone.addEventListener('click', () => dom.fileInput.click());
+        dom.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dom.dropZone.classList.add('active'); });
+        dom.dropZone.addEventListener('dragleave', () => dom.dropZone.classList.remove('active'));
+        dom.dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dom.dropZone.classList.remove('active');
+            if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+        });
+        dom.fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFileSelect(e.target.files[0]);
+        });
+
+        dom.uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = dom.fileInput.files[0];
+            if (!file) return;
+
+            await uploadAndAnalyze(file);
+        });
+
+        // --- Functions ---
+
+        function handleFileSelect(file) {
+            dom.fileInput.files = createFileList(file); // Update input
+            dom.filenameDisplay.textContent = file.name;
+            dom.fileInfo.classList.remove('hidden');
+            dom.analyzeBtn.classList.remove('hidden');
+            dom.errorAlert.classList.add('hidden');
+        }
+
+        // Helper to manually set file input (since files property is read-only usually, but DataTransfer works)
+        function createFileList(file) {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            return dt.files;
+        }
+
+        async function uploadAndAnalyze(file) {
+            // Show Loading
+            dom.scannerOverlay.style.display = 'flex';
+            dom.resultsSection.classList.add('hidden');
+            dom.errorAlert.classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.error) {
+                    throw new Error(data.error || 'Analysis Failed');
+                }
+
+                // Success
+                renderResults(data);
+                loadHistory(); // Refresh history
+            } catch (err) {
+                console.error(err);
+                showError(err.message);
+            } finally {
+                dom.scannerOverlay.style.display = 'none';
+            }
+        }
+
+        function renderResults(data) {
+            // 1. Visuals
+            dom.resOriginal.src = data.original_url;
+            dom.resGradcam.src = data.gradcam_url;
+            dom.downloadReportBtn.href = data.report_url || '#';
+            if (!data.report_url) dom.downloadReportBtn.style.display = 'none';
+            else dom.downloadReportBtn.style.display = 'inline-block';
+
+            // 2. Badge & Text
+            dom.diagnosisBadge.textContent = `${data.top_disease} DETECTED`;
+            dom.diagnosisBadge.className = 'badge ' + (data.confidence > 0.5 ? 'danger' : 'warning');
+
+            dom.insightText.innerHTML = `Model indicates <strong>${data.top_disease}</strong> with <strong>${(data.confidence * 100).toFixed(1)}% confidence</strong>. Check Grad-CAM for localization.`;
+
+            // 3. Chart
+            renderChart(data.predictions);
+
+            // Show
+            dom.resultsSection.classList.remove('hidden');
+            // Scroll to results
+            dom.resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderChart(predictions) {
+            const ctx = document.getElementById('predictionChart').getContext('2d');
+
+            // Transform data
+            const entries = Object.entries(predictions).sort((a, b) => b[1] - a[1]);
+            const labels = entries.map(e => e[0]).slice(0, 8);
+            const data = entries.map(e => e[1] * 100).slice(0, 8);
+
+            if (chartInstance) chartInstance.destroy();
+
+            const gradient = ctx.createLinearGradient(0, 0, 400, 0);
+            gradient.addColorStop(0, 'rgba(0, 242, 254, 0.8)');
+            gradient.addColorStop(1, 'rgba(79, 172, 254, 0.8)');
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Confidence (%)',
+                        data: data,
+                        backgroundColor: gradient,
+                        borderRadius: 6,
+                        barThickness: 15,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { display: false }, ticks: { color: '#e2e8f0' } }
+                    },
+                    animation: { duration: 1500, easing: 'easeOutQuart' }
+                }
+            });
+        }
+
+        function showError(msg) {
+            dom.errorMsg.textContent = msg;
+            dom.errorAlert.classList.remove('hidden');
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/history');
+                const data = await res.json();
+
+                dom.historyContainer.innerHTML = '';
+                if (data.history.length === 0) {
+                    dom.historyContainer.innerHTML = '<p style="padding:1rem; opacity:0.5; font-size:0.8rem;">No recent scans</p>';
+                    return;
+                }
+
+                data.history.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `<i class="fa-regular fa-file-image"></i> <span>${item.filename}</span>`;
+                    dom.historyContainer.appendChild(div);
+                });
+            } catch (e) { console.error("History load failed", e); }
+        }
+
+        // Init
+        loadHistory();
+    </script>
+</body>
+
+</html>
